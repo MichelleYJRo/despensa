@@ -80,7 +80,7 @@ function ListaView({ listId }: { listId: number }) {
   const pickLocation = (id: string, label: string) => {
     updateList(listId, { locationId: id });
     setPicker(false);
-    flash(id === NO_LOCATION_ID ? 'Sem local: ordem padrão das categorias' : 'Categorias na ordem dos corredores de ' + label);
+    flash(id === NO_LOCATION_ID ? 'Sem loja: ordem padrão das categorias' : 'Categorias na ordem dos corredores de ' + label);
   };
 
   const submitNew = () => {
@@ -139,9 +139,9 @@ function ListaView({ listId }: { listId: number }) {
 
       {/* Store chip */}
       <View style={styles.chipRow}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Escolher local da compra" onPress={() => setPicker(true)} style={styles.chip}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Escolher loja" onPress={() => setPicker(true)} style={styles.chip}>
           <Feather name="home" size={16} color={colors.primaryDark} />
-          <Text style={styles.chipText}>{loc ? loc.name : 'Sem local definido'}</Text>
+          <Text style={styles.chipText}>{loc ? loc.name : 'Sem loja definida'}</Text>
           <Feather name="chevron-down" size={14} color={colors.primaryDark} />
         </Pressable>
       </View>
@@ -254,8 +254,8 @@ function ListaView({ listId }: { listId: number }) {
 
       {/* Store picker */}
       <BottomSheet visible={picker} onClose={() => setPicker(false)} contentStyle={{ paddingTop: 16 }}>
-        <Text style={styles.sheetTitle}>Local da compra</Text>
-        {[{ id: NO_LOCATION_ID, name: 'Nenhum' }, ...locations].map((l) => (
+        <Text style={styles.sheetTitle}>Loja</Text>
+        {[{ id: NO_LOCATION_ID, name: 'Nenhuma' }, ...locations].map((l) => (
           <Pressable
             key={l.id}
             accessibilityRole="radio"
@@ -271,11 +271,11 @@ function ListaView({ listId }: { listId: number }) {
           accessibilityRole="link"
           onPress={() => {
             setPicker(false);
-            router.push({ pathname: '/local', params: { id: loc?.id ?? locations[0]?.id } });
+            router.push('/lojas');
           }}
           style={styles.sheetRow}
         >
-          <Text style={styles.sheetLink}>+ Cadastrar / editar local</Text>
+          <Text style={styles.sheetLink}>+ Cadastrar / editar lojas</Text>
         </Pressable>
       </BottomSheet>
 

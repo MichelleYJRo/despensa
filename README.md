@@ -17,11 +17,12 @@ Expo (React Native) app for the pantry and shopping-list screens in the "App Des
 | `/unidade` | Unidade: new unit, or edit/delete one with `?id=` |
 | `/listas` | Listas de Compras: shopping lists and Listas padrão (templates), create / rename / delete; `?secao=padrao` jumps to the templates |
 | `/lista?id=` | One shopping list in shopping mode, or a Lista padrão in edit mode |
-| `/local` | Editar local: aisle order (drag ☰)      |
+| `/lojas` | Lojas: all stores, register new ones     |
+| `/loja?id=` | Nova / Editar loja: name, aisle order (drag ☰), delete |
 
 Shared code is in `src/`: `theme.ts` (design colors), `data.ts` (categories, stores, sample data, pt-BR formatting), `store.tsx` (app state) and `components/`.
 
-Changing a store's aisle order in **Editar local** and tapping **Salvar** re-sorts the categories in **Lista** for that store.
+Changing a store's aisle order in **Editar loja** and tapping **Salvar** re-sorts the categories in **Lista** for that store.
 
 ## Running
 

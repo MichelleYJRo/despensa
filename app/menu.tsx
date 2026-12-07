@@ -15,11 +15,10 @@ const ITEMS: { label: string; icon: IconName; to: Href | null; active?: boolean 
   { label: 'Despensa', icon: 'box', to: '/despensa' },
   { label: 'Adicionar Produto', icon: 'plus-circle', to: '/produto' },
   { label: 'Listas de Compras', icon: 'shopping-cart', to: '/listas' },
-  { label: 'Listas Padrão', icon: 'bookmark', to: '/listas?secao=padrao' },
   { label: 'Receitas', icon: 'book', to: '/receitas' },
   { label: 'Avisos', icon: 'bell', to: null },
   { label: 'Unidades de medida', icon: 'tag', to: '/unidades' },
-  { label: 'Configurações', icon: 'sliders', to: '/local' },
+  { label: 'Lojas', icon: 'home', to: '/lojas' },
 ];
 
 export default function MenuScreen() {

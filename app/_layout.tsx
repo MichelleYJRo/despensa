@@ -33,7 +33,8 @@ export default function RootLayout() {
           <Stack.Screen name="unidade" />
           <Stack.Screen name="listas" />
           <Stack.Screen name="lista" />
-          <Stack.Screen name="local" />
+          <Stack.Screen name="lojas" />
+          <Stack.Screen name="loja" />
         </Stack>
       </StoreProvider>
     </SafeAreaProvider>

@@ -8,6 +8,7 @@ import {
   INITIAL_PANTRY,
   INITIAL_RECIPES,
   INITIAL_UNITS,
+  NO_LOCATION_ID,
   type CategoryId,
   type ListItem,
   type Location,
@@ -38,6 +39,10 @@ type Store = {
   removePantryItem: (id: number) => void;
   locations: Location[];
   setLocation: (id: string, patch: { name?: string; order?: CategoryId[] }) => void;
+  /** Creates a store (loja) and returns its id. */
+  addLocation: (name: string, order: CategoryId[]) => string;
+  /** Deletes a store; lists that used it fall back to no store. */
+  removeLocation: (id: string) => void;
   /** All shopping lists, newest last. */
   lists: ShoppingList[];
   /**
@@ -159,6 +164,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setLocations((ls) => ls.map((l) => (l.id === id ? { ...l, ...patch } : l)));
   }, []);
 
+  const addLocation = useCallback<Store['addLocation']>((name, order) => {
+    const id = 'loja-' + Date.now();
+    setLocations((ls) => [...ls, { id, name, order }]);
+    return id;
+  }, []);
+
+  const removeLocation = useCallback((id: string) => {
+    setLocations((ls) => ls.filter((l) => l.id !== id));
+    setLists((ls) => ls.map((l) => (l.locationId === id ? { ...l, locationId: NO_LOCATION_ID } : l)));
+  }, []);
+
   const addList = useCallback<Store['addList']>((name, locationId, opts) => {
     const id = Date.now();
     setLists((ls) => {
@@ -212,14 +228,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       recipes, addRecipe, updateRecipe, removeRecipe,
       units, addUnit, updateUnit, removeUnit,
       pantry, setPantryQty, addPantryItem, updatePantryItem, removePantryItem,
-      locations, setLocation,
+      locations, setLocation, addLocation, removeLocation,
       lists, addList, updateList, removeList, updateItem, removeItem, addItem,
     }),
     [
       recipes, addRecipe, updateRecipe, removeRecipe,
       units, addUnit, updateUnit, removeUnit,
       pantry, setPantryQty, addPantryItem, updatePantryItem, removePantryItem,
-      locations, setLocation,
+      locations, setLocation, addLocation, removeLocation,
       lists, addList, updateList, removeList, updateItem, removeItem, addItem,
     ],
   );

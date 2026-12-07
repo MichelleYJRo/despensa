@@ -39,7 +39,7 @@ export default function ListasScreen() {
   // Newest first in each section.
   const shopping = lists.filter((l) => !l.template).reverse();
   const templates = lists.filter((l) => l.template).reverse();
-  const locName = (id: string) => locations.find((l) => l.id === id)?.name ?? 'Sem local definido';
+  const locName = (id: string) => locations.find((l) => l.id === id)?.name ?? 'Sem loja definida';
 
   const openForm = (list: ShoppingList | null, template: boolean, from: ShoppingList | null = null) => {
     setName(list?.name ?? '');
@@ -201,9 +201,9 @@ export default function ListasScreen() {
           </>
         ) : null}
 
-        <Text style={[styles.label, { marginTop: 8 }]}>Local da compra</Text>
+        <Text style={[styles.label, { marginTop: 8 }]}>Loja</Text>
         <View style={styles.places}>
-          {[...locations, { id: NO_LOCATION_ID, name: 'Nenhum' }].map((loc) => {
+          {[...locations, { id: NO_LOCATION_ID, name: 'Nenhuma' }].map((loc) => {
             const active = loc.id === locationId;
             return (
               <Pressable
@@ -252,7 +252,7 @@ export default function ListasScreen() {
               style={styles.sheetRow}
             >
               <Feather name="edit-2" size={18} color={colors.text} />
-              <Text style={styles.sheetRowText}>Renomear ou trocar local</Text>
+              <Text style={styles.sheetRowText}>Renomear ou trocar loja</Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
