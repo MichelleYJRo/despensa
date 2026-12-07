@@ -2,9 +2,11 @@ import { Feather } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useState } from 'react';
 import { AppBar } from '../src/components/AppBar';
+import { BottomSheet } from '../src/components/BottomSheet';
 import { Toast, useToast } from '../src/components/Toast';
-import { formatQty, ingredientStatus, type Ingredient, type IngredientStatus } from '../src/data';
+import { formatQty, ingredientStatus, NO_LOCATION_ID, type Ingredient, type IngredientStatus } from '../src/data';
 import { useStore } from '../src/store';
 import { colors, radius, TOUCH } from '../src/theme';
 
@@ -21,8 +23,11 @@ const STATUS_STYLE: Record<IngredientStatus['kind'], { dot: string; fg: string }
 export default function ReceitaScreen() {
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const { recipes, pantry, items, addItem } = useStore();
+  const { recipes, pantry, lists: allLists, addList, addItem, locations } = useStore();
+  // Missing ingredients go to shopping lists, never to a Lista padrão.
+  const lists = allLists.filter((l) => !l.template);
   const [toast, flash] = useToast();
+  const [choose, setChoose] = useState(false);
   const recipe = recipes.find((r) => String(r.id) === id);
 
   if (!recipe) {
@@ -48,13 +53,18 @@ export default function ReceitaScreen() {
     .map((s) => s.trim())
     .filter(Boolean);
 
-  const addMissingToList = () => {
-    const onList = new Set(items.filter((i) => !i.checked).map((i) => i.name.trim().toLowerCase()));
+  /** Adds what's missing to one list; `listId` null creates a new list named after the recipe. */
+  const addMissingTo = (listId: number | null) => {
+    setChoose(false);
+    const target = listId == null ? null : lists.find((l) => l.id === listId);
+    const id = target ? target.id : addList(recipe.name, locations[0]?.id ?? NO_LOCATION_ID);
+    const listName = target ? target.name : recipe.name;
+    const onList = new Set((target?.items ?? []).filter((i) => !i.checked).map((i) => i.name.trim().toLowerCase()));
     let added = 0;
     for (const { ing, product, status } of missing) {
       if (!product || onList.has(product.name.trim().toLowerCase())) continue;
       const need = status.kind === 'short' ? status.missing : (ing.qty ?? 1);
-      addItem(product.name, {
+      addItem(id, product.name, {
         cat: product.cat,
         unit: product.unit,
         qty: formatQty(need),
@@ -64,10 +74,13 @@ export default function ReceitaScreen() {
     }
     flash(
       added === 0
-        ? 'Os ingredientes que faltam já estão na lista.'
-        : `${added} ${added === 1 ? 'item adicionado' : 'itens adicionados'} à lista de compras.`,
+        ? `Os ingredientes que faltam já estão em “${listName}”.`
+        : `${added} ${added === 1 ? 'item adicionado' : 'itens adicionados'} em “${listName}”.`,
     );
   };
+
+  // With a single list there's nothing to choose.
+  const addMissingToList = () => (lists.length === 1 ? addMissingTo(lists[0].id) : setChoose(true));
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
@@ -161,6 +174,28 @@ export default function ReceitaScreen() {
       </ScrollView>
 
       <Toast message={toast} style={{ bottom: 24 + insets.bottom }} />
+
+      {/* Which shopping list gets the missing ingredients */}
+      <BottomSheet visible={choose} onClose={() => setChoose(false)} contentStyle={{ paddingTop: 16 }}>
+        <Text style={styles.sheetTitle}>Adicionar em qual lista?</Text>
+        <ScrollView style={{ maxHeight: 320 }}>
+          {[...lists].reverse().map((l) => (
+            <Pressable key={l.id} accessibilityRole="button" onPress={() => addMissingTo(l.id)} style={styles.sheetRow}>
+              <Feather name="shopping-cart" size={18} color={colors.primary} />
+              <Text style={styles.sheetRowText} numberOfLines={1}>
+                {l.name}
+              </Text>
+              <Text style={styles.muted}>{l.items.length === 1 ? '1 item' : `${l.items.length} itens`}</Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+        <Pressable accessibilityRole="button" onPress={() => addMissingTo(null)} style={styles.sheetRow}>
+          <Feather name="plus" size={18} color={colors.primary} />
+          <Text style={[styles.sheetRowText, styles.sheetLink]} numberOfLines={1}>
+            Nova lista “{recipe.name}”
+          </Text>
+        </Pressable>
+      </BottomSheet>
     </SafeAreaView>
   );
 }
@@ -251,4 +286,17 @@ const styles = StyleSheet.create({
   },
   stepNumText: { fontSize: 13, fontWeight: '800', color: colors.primaryDark },
   stepText: { flex: 1, fontSize: 15, lineHeight: 22, color: colors.text },
+
+  sheetTitle: { paddingHorizontal: 16, paddingBottom: 8, fontSize: 17, fontWeight: '700', color: colors.text },
+  sheetRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    height: 52,
+    paddingHorizontal: 16,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  sheetRowText: { flex: 1, fontSize: 15, color: colors.text },
+  sheetLink: { fontWeight: '600', color: colors.primary },
 });

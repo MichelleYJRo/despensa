@@ -72,6 +72,35 @@ export const INITIAL_ITEMS: ListItem[] = [
   { id: 6, name: 'Detergente', meta: 'Ypê · un', cat: 'lim', qty: '2', unit: 'un', cents: 259, checked: true },
 ];
 
+/** A shopping list: its items and the store whose aisle order it follows. */
+export type ShoppingList = {
+  id: number;
+  name: string;
+  /** Location id, or NO_LOCATION_ID for the default category order. */
+  locationId: string;
+  items: ListItem[];
+  /** A "Lista padrão": a model that new lists can be started from; it is never shopped directly. */
+  template?: boolean;
+};
+
+export const INITIAL_LISTS: ShoppingList[] = [
+  { id: 1, name: 'Compra do mês', locationId: 'bairro', items: INITIAL_ITEMS },
+  {
+    id: 2,
+    name: 'Feira semanal',
+    locationId: 'none',
+    template: true,
+    items: [
+      { id: 21, name: 'Banana prata', meta: 'kg', cat: 'hort', qty: '1', unit: 'kg', cents: null, checked: false },
+      { id: 22, name: 'Tomate', meta: 'kg', cat: 'hort', qty: '1', unit: 'kg', cents: null, checked: false },
+      { id: 23, name: 'Alface', meta: 'un', cat: 'hort', qty: '1', unit: 'un', cents: null, checked: false },
+    ],
+  },
+];
+
+/** Price of one list row (quantity × unit price), in cents; 0 when there's no price. */
+export const itemSubtotal = (it: ListItem) => (it.cents == null ? 0 : Math.round(parseQty(it.qty) * it.cents));
+
 export type PantryItem = {
   id: number;
   name: string;

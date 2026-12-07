@@ -1,5 +1,5 @@
 import { Feather } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,15 +7,45 @@ import { AppBar } from '../src/components/AppBar';
 import { BottomSheet } from '../src/components/BottomSheet';
 import { ListItemCard } from '../src/components/ListItemCard';
 import { Toast, useToast } from '../src/components/Toast';
-import { categoryName, fullOrder, money, NO_LOCATION_ID, parseQty, type ListItem } from '../src/data';
+import { categoryName, fullOrder, itemSubtotal, money, NO_LOCATION_ID, type ListItem } from '../src/data';
 import { useStore } from '../src/store';
 import { colors, radius, TOUCH } from '../src/theme';
 
 type Section = { key: string; title: string; items: ListItem[] };
 
 export default function ListaScreen() {
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { lists } = useStore();
+  const list = lists.find((l) => String(l.id) === id);
+
+  if (!list) {
+    return (
+      <SafeAreaView edges={['top']} style={styles.screen}>
+        <AppBar title="Lista de compras" backTo="/listas" />
+        <View style={styles.notFound}>
+          <Feather name="alert-circle" size={36} color={colors.muted} />
+          <Text style={styles.notFoundText}>Lista não encontrada.</Text>
+          <Pressable accessibilityRole="link" onPress={() => router.replace('/listas')} style={styles.notFoundBtn}>
+            <Text style={styles.sheetLink}>Ver todas as listas</Text>
+          </Pressable>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  return <ListaView key={list.id} listId={list.id} />;
+}
+
+function ListaView({ listId }: { listId: number }) {
   const insets = useSafeAreaInsets();
-  const { items, updateItem, removeItem, addItem, locations, listLocationId, setListLocationId } = useStore();
+  const { lists, addList, updateList, updateItem: upd, removeItem: rem, addItem: add, locations } = useStore();
+  const list = lists.find((l) => l.id === listId)!;
+  const { items, locationId: listLocationId } = list;
+  /** A Lista padrão is a model: no checkboxes, cart or finishing, just its items. */
+  const isTemplate = !!list.template;
+  const updateItem = (itemId: number, patch: Partial<ListItem>) => upd(listId, itemId, patch);
+  const removeItem = (itemId: number) => rem(listId, itemId);
+  const addItem = (name: string) => add(listId, name);
   const [picker, setPicker] = useState(false);
   const [finish, setFinish] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -44,12 +74,11 @@ export default function ListaScreen() {
   }, [items, order]);
 
   const cart = items.filter((i) => i.checked);
-  const subtotal = (it: ListItem) => (it.cents == null ? 0 : Math.round(parseQty(it.qty) * it.cents));
-  const listTotal = items.reduce((s, it) => s + subtotal(it), 0);
-  const cartTotal = cart.reduce((s, it) => s + subtotal(it), 0);
+  const listTotal = items.reduce((s, it) => s + itemSubtotal(it), 0);
+  const cartTotal = cart.reduce((s, it) => s + itemSubtotal(it), 0);
 
   const pickLocation = (id: string, label: string) => {
-    setListLocationId(id);
+    updateList(listId, { locationId: id });
     setPicker(false);
     flash(id === NO_LOCATION_ID ? 'Sem local: ordem padrão das categorias' : 'Categorias na ordem dos corredores de ' + label);
   };
@@ -66,22 +95,47 @@ export default function ListaScreen() {
     setFinish(true);
   };
 
+  /** Saves a copy of this list's items as a new Lista padrão. */
+  const saveAsTemplate = () => {
+    if (!items.length) return flash('Adicione produtos antes de salvar como lista padrão.');
+    const name = `${list.name} (padrão)`;
+    addList(name, list.locationId, { template: true, fromId: listId });
+    flash(`Salvo em Listas Padrão como “${name}”`);
+  };
+
+  /** Starts a shopping list from this Lista padrão and opens it. */
+  const startFromTemplate = () => {
+    const id = addList(list.name, list.locationId, { fromId: listId });
+    router.replace({ pathname: '/lista', params: { id: String(id) } });
+  };
+
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
       <AppBar
-        title="Compra do mês"
-        backTo="/"
+        title={list.name}
+        backTo="/listas"
         right={
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Transformar em Lista Padrão"
-            onPress={() => flash('Salvo em Listas Padrão como “Compra do mês (padrão)”')}
-            style={styles.iconBtn}
-          >
-            <Feather name="bookmark" size={22} color={colors.primary} />
-          </Pressable>
+          isTemplate ? null : (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Salvar como lista padrão"
+              onPress={saveAsTemplate}
+              style={styles.iconBtn}
+            >
+              <Feather name="bookmark" size={22} color={colors.primary} />
+            </Pressable>
+          )
         }
       />
+
+      {isTemplate ? (
+        <View style={styles.templateBanner}>
+          <Feather name="bookmark" size={16} color={colors.warningText} />
+          <Text style={styles.templateBannerText}>
+            Lista padrão: um modelo. Edite os produtos aqui e use-a para criar listas de compras.
+          </Text>
+        </View>
+      ) : null}
 
       {/* Store chip */}
       <View style={styles.chipRow}>
@@ -112,11 +166,24 @@ export default function ListaScreen() {
       ) : null}
 
       <ScrollView contentContainerStyle={{ paddingBottom: footerH + 80 }} keyboardShouldPersistTaps="handled">
+        {items.length === 0 && !adding ? (
+          <View style={styles.emptyList}>
+            <Feather name="shopping-bag" size={36} color={colors.muted} />
+            <Text style={styles.emptyTitle}>Lista vazia</Text>
+            <Text style={styles.emptyText}>Toque em + para adicionar o primeiro produto.</Text>
+          </View>
+        ) : null}
         {sections.map((sec) => (
           <View key={sec.key}>
             <Text style={styles.sectionTitle}>{sec.title}</Text>
             {sec.items.map((it) => (
-              <ListItemCard key={it.id} item={it} onChange={(p) => updateItem(it.id, p)} onRemove={() => removeItem(it.id)} />
+              <ListItemCard
+                key={it.id}
+                item={it}
+                checkable={!isTemplate}
+                onChange={(p) => updateItem(it.id, p)}
+                onRemove={() => removeItem(it.id)}
+              />
             ))}
           </View>
         ))}
@@ -144,7 +211,27 @@ export default function ListaScreen() {
         <Feather name={adding ? 'x' : 'plus'} size={26} color={colors.white} />
       </Pressable>
 
-      {/* Totals + finish */}
+      {/* Totals + finish (or, for a Lista padrão, start a list from it) */}
+      {isTemplate ? (
+        <View onLayout={(e) => setFooterH(e.nativeEvent.layout.height)} style={[styles.footer, { paddingBottom: 20 + insets.bottom }]}>
+          <View style={styles.totals}>
+            <View>
+              <Text style={styles.totalLabel}>Total estimado</Text>
+              <Text style={styles.totalValue}>{money(listTotal)}</Text>
+            </View>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ disabled: items.length === 0 }}
+            disabled={items.length === 0}
+            onPress={startFromTemplate}
+            style={[styles.finishBtn, { backgroundColor: colors.primary }, items.length === 0 && { opacity: 0.4 }]}
+          >
+            <Feather name="copy" size={18} color={colors.white} />
+            <Text style={styles.finishBtnText}>Criar lista de compras com estes itens</Text>
+          </Pressable>
+        </View>
+      ) : (
       <View onLayout={(e) => setFooterH(e.nativeEvent.layout.height)} style={[styles.footer, { paddingBottom: 20 + insets.bottom }]}>
         <View style={styles.totals}>
           <View>
@@ -161,6 +248,7 @@ export default function ListaScreen() {
           <Text style={styles.finishBtnText}>Finalizar Compra</Text>
         </Pressable>
       </View>
+      )}
 
       <Toast message={toast} style={{ top: 120 + insets.top }} />
 
@@ -225,6 +313,23 @@ export default function ListaScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
+  notFound: { alignItems: 'center', gap: 8, paddingTop: 64 },
+  templateBanner: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    marginHorizontal: 12,
+    marginTop: 10,
+    padding: 10,
+    borderRadius: radius.md,
+    backgroundColor: colors.warningSoft,
+  },
+  templateBannerText: { flex: 1, fontSize: 13, lineHeight: 18, color: colors.warningText },
+  notFoundText: { fontSize: 14, color: colors.muted },
+  notFoundBtn: { height: TOUCH, justifyContent: 'center' },
+  emptyList: { alignItems: 'center', gap: 6, paddingTop: 56, paddingHorizontal: 32 },
+  emptyTitle: { fontSize: 16, fontWeight: '700', color: colors.text, marginTop: 6 },
+  emptyText: { fontSize: 14, color: colors.muted, textAlign: 'center' },
   iconBtn: { width: TOUCH, height: TOUCH, alignItems: 'center', justifyContent: 'center' },
 
   chipRow: { flexDirection: 'row', paddingVertical: 10, paddingHorizontal: 12 },

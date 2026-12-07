@@ -52,7 +52,7 @@ export default function LocalScreen() {
     <SafeAreaView edges={['top']} style={styles.screen}>
       <AppBar
         title="Editar local"
-        backTo="/lista"
+        backTo="/listas"
         right={
           <Pressable accessibilityRole="button" onPress={save} style={styles.saveBtn}>
             <Text style={styles.saveText}>Salvar</Text>

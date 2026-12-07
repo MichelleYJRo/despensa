@@ -75,7 +75,7 @@ export default function HomeScreen() {
               </View>
             ))}
           </View>
-          <Pressable accessibilityRole="button" onPress={() => router.push('/lista')} style={styles.primaryBtn}>
+          <Pressable accessibilityRole="button" onPress={() => router.push('/listas')} style={styles.primaryBtn}>
             <Feather name="shopping-cart" size={18} color={colors.white} />
             <Text style={styles.primaryBtnText}>Enviar faltantes para a lista</Text>
           </Pressable>
@@ -85,7 +85,7 @@ export default function HomeScreen() {
         <View style={styles.grid}>
           <Tile icon="plus-circle" label="Adicionar Produto" onPress={() => router.push('/produto')} />
           <Tile icon="search" label="Procurar Produto" onPress={() => searchRef.current?.focus()} />
-          <Tile icon="shopping-cart" label="Listas de Compras" onPress={() => router.push('/lista')} />
+          <Tile icon="shopping-cart" label="Listas de Compras" onPress={() => router.push('/listas')} />
           <Tile icon="book" label="Receitas" onPress={() => router.push('/receitas')} />
         </View>
       </ScrollView>

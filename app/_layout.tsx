@@ -31,6 +31,7 @@ export default function RootLayout() {
           <Stack.Screen name="receita-editar" />
           <Stack.Screen name="unidades" />
           <Stack.Screen name="unidade" />
+          <Stack.Screen name="listas" />
           <Stack.Screen name="lista" />
           <Stack.Screen name="local" />
         </Stack>

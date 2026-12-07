@@ -7,14 +7,16 @@ type Props = {
   item: ListItem;
   onChange: (patch: Partial<ListItem>) => void;
   onRemove?: () => void;
+  /** False hides the checkbox (Listas padrão are never shopped). */
+  checkable?: boolean;
 };
 
 /**
  * One shopping-list row: checkbox, name, unit price, quantity stepper and subtotal.
  * Checked items render in the blue "Carrinho" style.
  */
-export function ListItemCard({ item, onChange, onRemove }: Props) {
-  const inCart = item.checked;
+export function ListItemCard({ item, onChange, onRemove, checkable = true }: Props) {
+  const inCart = checkable && item.checked;
   const qty = parseQty(item.qty);
   const subtotal = item.cents == null ? null : Math.round(qty * item.cents);
   const step = isFractionalUnit(item.unit) ? 0.1 : 1;
@@ -28,6 +30,7 @@ export function ListItemCard({ item, onChange, onRemove }: Props) {
       ]}
     >
       <View style={styles.top}>
+        {checkable ? (
         <Pressable
           accessibilityRole="checkbox"
           accessibilityState={{ checked: inCart }}
@@ -44,6 +47,7 @@ export function ListItemCard({ item, onChange, onRemove }: Props) {
             <View style={styles.checkOff} />
           )}
         </Pressable>
+        ) : null}
         <View style={styles.titleBox}>
           <Text style={[styles.name, inCart && styles.nameDone]}>{item.name}</Text>
           <Text style={styles.meta}>{item.meta}</Text>
@@ -55,7 +59,7 @@ export function ListItemCard({ item, onChange, onRemove }: Props) {
         ) : null}
       </View>
 
-      <View style={styles.bottom}>
+      <View style={[styles.bottom, !checkable && { paddingLeft: 0 }]}>
         <View style={[styles.price, { borderColor: fieldBorder }]}>
           <Text style={styles.currency}>R$</Text>
           <TextInput
