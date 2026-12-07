@@ -1,0 +1,32 @@
+{
+  "expo": {
+    "name": "Despensa",
+    "slug": "despensa",
+    "scheme": "despensa",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#F5F6F4",
+    "android": {
+      "softwareKeyboardLayoutMode": "resize"
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "O app usa suas fotos para adicionar imagens às receitas.",
+          "cameraPermission": "O app usa a câmera para fotografar suas receitas."
+        }
+      ],
+      "expo-font"
+    ],
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}
